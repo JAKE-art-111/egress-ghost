@@ -1,4 +1,4 @@
 - insert:
-    - id: opsec-egress
-      name: '@local/opsec-egress'
+    - id: egress-ghost
+      name: 'dsh-egress-ghost'
       config: {}

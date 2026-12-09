@@ -7,7 +7,7 @@
  * what the Host measured and asks the Host to act.
  */
 window.__ModuleLoader__.load({
-  id: '@local/opsec-egress',
+  id: 'dsh-egress-ghost',
   factory(require) {
     const React = require('react')
     const h = React.createElement

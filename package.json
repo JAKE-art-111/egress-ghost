@@ -1,14 +1,40 @@
 {
-  "name": "@local/opsec-egress",
+  "name": "dsh-egress-ghost",
   "version": "1.1.0",
-  "private": true,
+  "private": false,
   "type": "module",
-  "description": "One-click egress IP masking with live drift / exposure monitoring, plus a sidebar panel.",
+  "description": "Mask your egress IP and continuously prove it: local egress gateway, mihomo runtime control, exposure probes, and a WebRTC counter-recon probe site.",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "cordis",
+    "plugin",
+    "egress",
+    "ip-masking",
+    "opsec",
+    "privacy",
+    "clash",
+    "mihomo",
+    "webrtc-leak",
+    "dns-leak",
+    "proxy",
+    "出口伪装"
+  ],
+  "license": "MIT",
+  "author": "JAKE-art-111",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JAKE-art-111/egress-ghost.git"
+  },
+  "homepage": "https://github.com/JAKE-art-111/egress-ghost#readme",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
   },
   "files": [
     "index.js",
@@ -17,8 +43,13 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.0-rc.1 <0.3.0-0"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -27,6 +58,15 @@
       "platform": "web",
       "immediately": true,
       "inject": ["@deepseek-ai/dsh-client-ui-conversation"]
+    },
+    "compatibility": {
+      "dsh": ">=0.2.0-rc.1 <0.3.0-0",
+      "dshReleases": {
+        "0.2.0-rc.1": "compatible",
+        "0.2.0-rc.2": "compatible",
+        "0.2.1-rc.1": "compatible",
+        "0.2.1-rc.2": "compatible"
+      }
     }
   }
 }

@@ -1,5 +1,5 @@
 /**
- * @local/opsec-egress — egress IP masking + live drift/exposure monitoring.
+ * dsh-egress-ghost — egress IP masking + live drift/exposure monitoring.
  *
  * Design stance: hiding an IP is not a switch you flip, it is a claim you have
  * to keep re-proving. Every tool here therefore reports the route it actually
@@ -25,7 +25,7 @@ import { discoverMihomo, setMode as setMihomoMode, readRuntime, patchRuntime } f
 import { createProbeSite, analyzeProbe } from './lib/probe-site.js'
 import { execFile } from 'node:child_process'
 
-export const name = '@local/opsec-egress'
+export const name = 'dsh-egress-ghost'
 
 const MAX_RENDER = 14000
 
