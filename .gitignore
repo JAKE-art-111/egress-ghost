@@ -1,0 +1,19 @@
+# dependencies
+node_modules/
+pnpm-lock.yaml
+
+# local experiments / traces
+_tun_*.mjs
+_tun_trace.jsonl
+_*.json
+*.log
+
+# editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# backups made while tuning a profile
+*.bak
+*.bak2

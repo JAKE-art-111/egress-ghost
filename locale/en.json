@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Egress Ghost",
+    "description": "One-click egress IP masking with a sidebar panel: live real/current exit, exposure score, node rotation, and continuous drift monitoring."
+  }
+}
