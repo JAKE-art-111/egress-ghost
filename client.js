@@ -245,7 +245,7 @@ window.__ModuleLoader__.load({
         try {
           const res = await fetch(`${API}/state`, {
             credentials: 'same-origin',
-            headers: { accept: 'application/json' },
+            headers: { accept: 'application/json', 'x-requested-with': 'dsh-egress-ghost' },
           })
           if (!res.ok) throw new Error(`HTTP ${res.status}`)
           setData(await res.json())
@@ -276,7 +276,11 @@ window.__ModuleLoader__.load({
           const res = await fetch(`${API}${path}`, {
             method: 'POST',
             credentials: 'same-origin',
-            headers: { 'content-type': 'application/json', accept: 'application/json' },
+            headers: {
+              'content-type': 'application/json',
+              accept: 'application/json',
+              'x-requested-with': 'dsh-egress-ghost',
+            },
             body: JSON.stringify(body || {}),
           })
           const json = await res.json()

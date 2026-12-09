@@ -76,15 +76,17 @@ async function readJsonBody(req) {
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
-    if (size > 256 * 1024) break
+    if (size > 256 * 1024) return null
     chunks.push(chunk)
   }
-  if (!chunks.length) return {}
+  // Empty or malformed bodies are null, never {}: a caller must not be able to
+  // reach a tool by sending nothing at all.
+  if (!chunks.length) return null
   try {
     const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-    return parsed && typeof parsed === 'object' ? parsed : {}
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null
   } catch {
-    return {}
+    return null
   }
 }
 
@@ -1087,6 +1089,10 @@ export function apply(ctx, config = {}) {
           body: { type: 'string', description: '请求体。' },
           via: { type: 'string', enum: ['gateway', 'upstream', 'direct'], description: '出口选择，默认 gateway。' },
           max_bytes: { type: 'number', description: '响应体上限，默认 65536。' },
+          allow_private: {
+            type: 'boolean',
+            description: '是否允许访问回环/私有/链路本地/云元数据地址（默认 false，用于防止 SSRF）。只在测试本机服务时打开。',
+          },
         },
         required: ['url'],
         additionalProperties: false,
@@ -1100,11 +1106,15 @@ export function apply(ctx, config = {}) {
         const r = await exchange({
           url: args.url,
           proxy,
-          method: (args.method || 'GET').toUpperCase(),
+          method: args.method || 'GET',
           headers: args.headers || {},
           body: args.body ?? null,
           timeoutMs: 20000,
           maxBytes: Number(args.max_bytes) || 65536,
+          // Model-facing requests are SSRF-guarded: loopback / private /
+          // link-local / metadata targets are refused unless the operator
+          // explicitly opts in for a local test.
+          allowPrivate: args.allow_private === true,
         })
         return {
           ok: r.ok,
@@ -1191,11 +1201,48 @@ export function apply(ctx, config = {}) {
   // The panel talks to the Host over a plain same-origin route: the browser owns
   // the session cookies, so no extra credential plumbing is needed.
   ctx.inject(['webServer'], (scope) => {
+    /**
+     * This route runs inside the DSH web server, so anything that can reach the
+     * loopback port can reach it: another local process, or any web page the
+     * user has open. The handler therefore enforces its own boundary instead of
+     * assuming one:
+     *   - a custom header a cross-origin browser cannot send without a preflight
+     *     we never approve;
+     *   - `application/json` only, so a plain <form> POST cannot drive it;
+     *   - same-origin enforcement whenever Origin/Referer is present, which also
+     *     covers DNS-rebinding (the Origin would be the attacker's hostname);
+     *   - a non-empty, parseable body for every state-changing call.
+     */
+    const sameOrigin = (req) => {
+      const host = String(req.headers.host || '')
+      if (!host) return false
+      const allowed = [`http://${host}`, `https://${host}`]
+      const origin = req.headers.origin
+      if (typeof origin === 'string' && origin) return allowed.includes(origin)
+      const referer = req.headers.referer
+      if (typeof referer === 'string' && referer) return allowed.some((a) => referer === a || referer.startsWith(`${a}/`))
+      return true // no origin information at all: the header check below is the boundary
+    }
+    const authorized = (req) => {
+      if (String(req.headers['x-requested-with'] || '') !== 'dsh-egress-ghost') {
+        return { ok: false, reason: 'missing x-requested-with: dsh-egress-ghost' }
+      }
+      if (!sameOrigin(req)) return { ok: false, reason: 'cross-origin request rejected' }
+      return { ok: true }
+    }
+
     const handler = async (req, res) => {
       let path = '/'
       try {
         const url = new URL(req.url || '/', 'http://127.0.0.1')
         path = url.pathname.replace(/^\/api\/opsec-egress/, '') || '/'
+
+        const auth = authorized(req)
+        if (!auth.ok) {
+          sendJson(res, 403, { ok: false, error: auth.reason })
+          return
+        }
+
         if (req.method === 'GET' && path === '/state') {
           sendJson(res, 200, snapshotState())
           return
@@ -1205,6 +1252,10 @@ export function apply(ctx, config = {}) {
           return
         }
         if (req.method === 'POST') {
+          if (!/^application\/json\b/i.test(String(req.headers['content-type'] || ''))) {
+            sendJson(res, 415, { ok: false, error: 'content-type must be application/json' })
+            return
+          }
           const toolName = ENDPOINTS[path]
           const definition = toolName ? toolByName.get(toolName) : undefined
           if (!definition) {
@@ -1212,6 +1263,10 @@ export function apply(ctx, config = {}) {
             return
           }
           const body = await readJsonBody(req)
+          if (!body || typeof body !== 'object' || Array.isArray(body)) {
+            sendJson(res, 400, { ok: false, error: 'request body must be a JSON object' })
+            return
+          }
           sendJson(res, 200, await definition.execute(body, {}))
           return
         }
