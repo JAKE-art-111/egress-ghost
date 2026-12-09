@@ -13,6 +13,8 @@
 
 ## 安装
 
+包名：**`dsh-egress-ghost`**（DSH 插件命名约定 `dsh-` 前缀）
+
 ```bash
 git clone https://github.com/JAKE-art-111/egress-ghost.git
 ```
@@ -23,7 +25,15 @@ git clone https://github.com/JAKE-art-111/egress-ghost.git
 plugin_manager install_bundle("D:/path/to/egress-ghost")
 ```
 
+发布到 npm 之后也可以直接按包名安装：
+
+```
+plugin_manager install_bundle("dsh-egress-ghost")
+```
+
 依赖：Node.js 20+、Clash Verge / mihomo（可选，用于隧道与节点轮换）。除 `react`（由 Harness 浏览器运行时提供）外**无第三方依赖**。
+
+兼容范围：`dsh >=0.2.0-rc.1 <0.3.0-0`（已在 `0.2.1-rc.2` 上实测）。
 
 ## 它解决什么问题
 
